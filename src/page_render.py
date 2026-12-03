@@ -223,5 +223,11 @@ def is_blank_image(image_path: Path) -> bool:
         True when no pixel is darker than BLANK_DARKEST_PIXEL.
     """
     with Image.open(image_path) as image:
-        darkest, _ = image.convert("L").getextrema()
-    return darkest >= BLANK_DARKEST_PIXEL
+        darkest_value: int = 0
+        extrema: tuple[float, float] | tuple[tuple[int, int], ...] = image.convert("L").getextrema()
+        if isinstance(extrema[0], float | int):
+            darkest_value = int(extrema[0])
+        else:
+            darkest_value = extrema[0][0]
+
+    return darkest_value >= BLANK_DARKEST_PIXEL
