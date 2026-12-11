@@ -64,7 +64,7 @@ else
 fi
 
 info "Test #03: Fix missing unicode"
-docker run --rm $PLATFORM -v $(pwd):/data -w /data $DOCKER_IMAGE fix-missing-unicode --name "$PDFIX_NAME" --key "$PDFIX_KEY" -i examples/7.21.7-t02-fail-a.pdf -o $TEMPORARY_DIRECTORY/7.21.7-t02-fail-a-fixed.pdf > /dev/null
+docker run --rm $PLATFORM -v $(pwd):/data -w /data $DOCKER_IMAGE fix-missing-unicode --name "$PDFIX_NAME" --key "$PDFIX_KEY" -i examples/7.21.7-t02-fail-a.pdf -o $TEMPORARY_DIRECTORY/7.21.7-t02-fail-a-fixed.pdf --params examples/params.json > /dev/null
 if [ -f "$(pwd)/$TEMPORARY_DIRECTORY/7.21.7-t02-fail-a-fixed.pdf" ]; then
     success "passed"
 else

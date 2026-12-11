@@ -14,7 +14,7 @@
                 "name": "pdfix/font-fix-pdfix",
                 "tag": "latest"
             },
-            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/font-fix-pdfix:latest fix-missing-unicode --name \"${license_name}\" --key \"${license_key}\" -i \"/data/${input_pdf}\" -o \"/data/${output_pdf}\" --engine \"${engine}\" --default_char \"${default}\"",
+            "program": "docker run -v \"${working_directory}:/data\" -w /data --rm pdfix/font-fix-pdfix:latest fix-missing-unicode --name \"${license_name}\" --key \"${license_key}\" -i \"/data/${input_pdf}\" -o \"/data/${output_pdf}\" --params \"${params}\"",
             "args": [
                 {
                     "name": "input_pdf",
@@ -31,7 +31,9 @@
                     "type": "file_path",
                     "ext": "pdf",
                     "value": ""
-                },
+                }
+            ],
+            "params": [
                 {
                     "title": "OCR engine",
                     "name": "engine",
@@ -63,6 +65,7 @@
                 "11": "Output file must be PDF document.",
                 "12": "Output folder does not exist.",
                 "13": "Input file must be an existing PDF document.",
+                "14": "Missing or invalid parameters.",
                 "20": "Failed to initialize PDFix SDK.",
                 "21": "Failed to activate PDFix SDK account.",
                 "22": "Failed to authorize PDFix SDK account.",

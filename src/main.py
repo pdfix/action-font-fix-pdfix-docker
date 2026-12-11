@@ -5,7 +5,7 @@ import threading
 import time
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 from constants import CONFIG_FILE, EASY_OCR, RAPID_OCR, TESSERACT_OCR
 from exceptions import (
@@ -14,11 +14,13 @@ from exceptions import (
     ArgumentInputNotPdfException,
     ArgumentOutputExtensionException,
     ArgumentOutputFolderNotExistsException,
+    ArgumentParamsException,
     ExpectedException,
 )
 from fixmissingunicode import FixFontGlyphsUnicodesPdfix
 from image_update import DockerImageContainerUpdateChecker
 from logger import get_logger
+from params_parser import ParamsParser
 
 logger: logging.Logger = get_logger("app_logger")
 
@@ -37,21 +39,6 @@ def set_arguments(
     """
     for name in names:
         match name:
-            case "default_char":
-                parser.add_argument(
-                    "--default_char",
-                    type=str,
-                    default=" ",
-                    help="Which default character should be used when OCR fails.",
-                )
-            case "engine":
-                parser.add_argument(
-                    "--engine",
-                    type=str,
-                    choices=[TESSERACT_OCR, EASY_OCR, RAPID_OCR],
-                    default=TESSERACT_OCR,
-                    help="Choose which OCR engine will be used.",
-                )
             case "key":
                 parser.add_argument("--key", type=str, default="", nargs="?", help="PDFix license key")
             case "input":
@@ -60,6 +47,13 @@ def set_arguments(
                 parser.add_argument("--name", type=str, default="", nargs="?", help="PDFix license name")
             case "output":
                 parser.add_argument("--output", "-o", type=str, required=required_output, help=output_help)
+            case "params":
+                parser.add_argument(
+                    "--params",
+                    type=str,
+                    required=True,
+                    help="Path to JSON file with parameters: engine and default.",
+                )
             case "password":
                 parser.add_argument(
                     "--password", type=str, default="", help="Password to open a password-protected PDF document."
@@ -91,6 +85,58 @@ def check_input_file(input_path: str) -> None:
     path: Path = Path(input_path)
     if path.suffix.lower() != ".pdf" or not path.is_file():
         raise ArgumentInputNotPdfException(input_path)
+
+
+def read_params(params_path: str) -> dict[str, Any]:
+    """
+    Read the params JSON file into a dictionary of param name and value.
+
+    Args:
+        params_path (str): Path to params JSON file.
+
+    Returns:
+        Param values by name.
+    """
+    params_parser = ParamsParser(params_path, [])
+    params_parser.parse()
+    return params_parser.params
+
+
+def check_engine(params: dict[str, Any]) -> str:
+    """
+    OCR engine from params.
+
+    Args:
+        params (dict[str, Any]): Params from the params JSON file.
+
+    Returns:
+        One of the OCR engine names.
+    """
+    engines: list[str] = [TESSERACT_OCR, EASY_OCR, RAPID_OCR]
+    try:
+        engine: str = str(params["engine"])
+    except KeyError:
+        raise ArgumentParamsException("Missing parameter 'engine'.")
+    if engine not in engines:
+        raise ArgumentParamsException(f"Parameter 'engine' must be one of: {', '.join(engines)}.")
+    return engine
+
+
+def parse_default_char(params: dict[str, Any]) -> str:
+    """
+    Character used when OCR fails, from params.
+
+    Args:
+        params (dict[str, Any]): Params from the params JSON file.
+
+    Returns:
+        Default character.
+    """
+    try:
+        default_char: str = str(params["default"])
+    except KeyError:
+        raise ArgumentParamsException("Missing parameter 'default'.")
+    return default_char
 
 
 def run_config_subcommand(args) -> None:
@@ -188,7 +234,10 @@ def get_pdfix_config(path: str) -> None:
 def run_fontfixing_subcommand(args) -> None:
     check_output_file(args.output)
     check_input_file(args.input)
-    font_fixing(args.input, args.output, args.name, args.key, args.engine, args.default_char, args.password)
+    params: dict[str, Any] = read_params(args.params)
+    engine: str = check_engine(params)
+    default_char: str = parse_default_char(params)
+    font_fixing(args.input, args.output, args.name, args.key, engine, default_char, args.password)
 
 
 def font_fixing(
@@ -245,7 +294,7 @@ def main() -> None:
     )
     set_arguments(
         fontfixing_subparser,
-        ["name", "key", "input", "output", "password", "engine", "default_char"],
+        ["name", "key", "input", "output", "password", "params"],
         True,
         "The output PDF file.",
     )
